@@ -182,6 +182,32 @@ class HomeController extends Controller
         }
     }
 
+    /**
+     * URL untuk menampilkan bukti transfer dari disk aktif (local/R2).
+     */
+    private function buktiTransferUrl(string $file): string
+    {
+        $disk = config('filesystems.default', 'local');
+
+        if ($disk === 'local') {
+            return asset('/storage/bukti_transfer/'.$file);
+        }
+
+        $storage = Storage::disk($disk);
+
+        // Disk dengan domain publik (mis. R2_URL) bisa diakses langsung.
+        if (filled(config("filesystems.disks.{$disk}.url"))) {
+            return $storage->url($file);
+        }
+
+        // Bucket privat: pakai temporary URL agar gambar tetap tampil.
+        try {
+            return $storage->temporaryUrl($file, now()->addHour());
+        } catch (\Throwable $e) {
+            return $storage->url($file);
+        }
+    }
+
     public function hapus_loker($id)
     {
         $loker = Loker::findOrFail($id);
@@ -267,12 +293,8 @@ class HomeController extends Controller
                 if (! $file || ! preg_match('/^[A-Za-z0-9_.-]+$/', $file)) {
                     return 'N/A';
                 }
-                // Disk lokal disajikan lewat symlink public/storage; disk lain
-                // (mis. S3) memakai URL dari driver-nya sendiri.
-                $disk = config('filesystems.default', 'local');
-                $url = $disk === 'local'
-                    ? asset('/storage/bukti_transfer/' . $file)
-                    : Storage::disk($disk)->url($file);
+
+                $url = $this->buktiTransferUrl($file);
 
                 return '<a href="' . e($url) . '" target="_blank">
                     <img width="50" height="50" src="' . e($url) . '" alt="Bukti Transfer">

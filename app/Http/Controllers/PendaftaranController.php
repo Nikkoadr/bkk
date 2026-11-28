@@ -27,6 +27,21 @@ class PendaftaranController extends Controller
             return redirect('/')->with('notif', 'Loker tidak tersedia atau sudah ditutup.');
         }
 
+        // Form dirender di URL GET tersendiri supaya refresh, tombol back,
+        // dan redirect validasi tidak jatuh ke halaman "hanya lewat POST".
+        return redirect()->route('form_daftar.show', $data->id_loker);
+    }
+
+    public function tampilkanForm(int $loker)
+    {
+        $data = Loker::where('id_loker', $loker)
+            ->where('status_loker', 'aktif')
+            ->first();
+
+        if (! $data) {
+            return redirect('/')->with('notif', 'Loker tidak tersedia atau sudah ditutup.');
+        }
+
         return view('pendaftaran.form_pendaftaran', compact('data'));
     }
 
@@ -95,24 +110,53 @@ class PendaftaranController extends Controller
             ->where('nomor_nik', $validated['nomor_nik'])
             ->first();
 
+        // code_pendaftaran tidak boleh diambil dari input user.
+        $fillable = array_diff((new Pendaftaran)->getFillable(), ['code_pendaftaran']);
+
         if ($cek_pendaftar) {
             if ($cek_pendaftar->status_bayar === 'belum') {
                 $pendaftaran = $cek_pendaftar;
+
+                // Kirim ulang formulir berarti memperbarui data, bukan
+                // mengabaikan koreksi yang baru diisi pengguna.
+                $pendaftaran->fill($request->only($fillable))->save();
+
                 if (($validated['payment_method'] ?? null) === 'midtrans') {
                     $pendaftaran->forceFill(['payment_method' => 'midtrans'])->save();
                 }
             } else {
-                return redirect('/')->with('error', 'NIK Anda Sudah terdaftar Pada PT yang anda coba daftar');
+                // Sudah pernah daftar dan sudah upload/bayar: arahkan ke hasil,
+                // jangan dilempar ke beranda tanpa penjelasan.
+                return redirect()->route('hasil', $cek_pendaftar->code_pendaftaran)
+                    ->with('notif', 'Anda sudah terdaftar pada PT ini. Berikut status pendaftaran Anda.');
             }
         } else {
             $code = $this->generateCode((int) $validated['id_loker']);
 
-            $pendaftaran = Pendaftaran::create($request->only((new Pendaftaran)->getFillable()) + [
-                'code_pendaftaran' => $code,
-                'payment_method' => $validated['payment_method'] ?? 'manual',
-            ]);
-            $pendaftaran->forceFill(['status_bayar' => 'belum'])->save();
-            $pendaftaran->refresh();
+            try {
+                $pendaftaran = Pendaftaran::create(
+                    $request->only($fillable) + [
+                        'code_pendaftaran' => $code,
+                        'payment_method' => $validated['payment_method'] ?? 'manual',
+                    ]
+                );
+                $pendaftaran->forceFill(['status_bayar' => 'belum'])->save();
+                $pendaftaran->refresh();
+            } catch (\Throwable $e) {
+                Log::error('Gagal membuat pendaftaran: '.$e->getMessage());
+
+                // Kalau gagal karena dua submit bersamaan (unique id_loker+NIK),
+                // arahkan ke data yang sudah ada, bukan ke beranda.
+                $existing = Pendaftaran::where('id_loker', $validated['id_loker'])
+                    ->where('nomor_nik', $validated['nomor_nik'])
+                    ->first();
+
+                if ($existing) {
+                    return redirect()->route('pembayaran', $existing->code_pendaftaran);
+                }
+
+                return redirect('/')->with('error', 'Pendaftaran gagal disimpan. Silakan coba lagi.');
+            }
         }
 
         $pendaftaranRow = DB::table('pendaftaran')
@@ -121,44 +165,111 @@ class PendaftaranController extends Controller
             ->where('pendaftaran.id', $pendaftaran->id)
             ->first();
 
+        if (! $pendaftaranRow) {
+            return redirect('/')->with('error', 'Data pendaftaran tidak ditemukan. Silakan daftar ulang.');
+        }
+
+        // Pola Post/Redirect/Get: halaman pembayaran punya URL GET sendiri
+        // supaya refresh, back, dan redirect validasi tidak error.
+        return redirect()->route('pembayaran', $pendaftaranRow->code_pendaftaran);
+    }
+
+    public function pembayaran(string $code)
+    {
+        $pendaftaran = $this->findByCode($code);
+
+        if (! $pendaftaran) {
+            return redirect('/')->with('notif', 'Data pendaftaran tidak ditemukan. Periksa kembali kode pendaftaran Anda.');
+        }
+
+        if ($pendaftaran->status_bayar !== 'belum') {
+            return redirect()->route('hasil', $pendaftaran->code_pendaftaran);
+        }
+
         $bayar = DB::table('loker')
-            ->where('id_loker', $pendaftaranRow->id_loker)
+            ->where('id_loker', $pendaftaran->id_loker)
             ->select('administrasi')
             ->first();
 
-        $snapToken = null;
-        $midtransClientKey = (string) config('midtrans.client_key');
-        if (($pendaftaranRow->payment_method === 'midtrans' || ($validated['payment_method'] ?? null) === 'midtrans')
-            && MidtransService::configured()
-            && (int) $bayar->administrasi > 0
-        ) {
-            $pendaftaranModel = Pendaftaran::find($pendaftaranRow->id);
-            try {
-                if (! $pendaftaranModel->midtrans_order_id) {
-                    $pendaftaranModel->forceFill([
-                        'payment_method' => 'midtrans',
-                        'midtrans_order_id' => $pendaftaranModel->code_pendaftaran.'-'.time(),
-                    ])->save();
-                }
-                $snapToken = MidtransService::snapToken(
-                    $pendaftaranModel->midtrans_order_id,
-                    (int) $bayar->administrasi,
-                    ['first_name' => $pendaftaranModel->nama, 'email' => $pendaftaranModel->email, 'phone' => $pendaftaranModel->nomor_wa]
-                );
-                $pendaftaranModel->forceFill(['midtrans_snap_token' => $snapToken])->save();
-                $pendaftaranRow->midtrans_order_id = $pendaftaranModel->midtrans_order_id;
-            } catch (\Throwable $e) {
-                Log::error('Midtrans snap gagal: '.$e->getMessage());
-            }
+        return view('pendaftaran.pembayaran', [
+            'pendaftaran' => $pendaftaran,
+            'bayar' => $bayar,
+            'snapToken' => $pendaftaran->midtrans_snap_token ?: null,
+            'midtransClientKey' => (string) config('midtrans.client_key'),
+            'midtransReady' => MidtransService::configured(),
+            'midtransSnapUrl' => filter_var(config('midtrans.production_status'), FILTER_VALIDATE_BOOLEAN)
+                ? 'https://app.midtrans.com/snap/snap.js'
+                : 'https://app.sandbox.midtrans.com/snap/snap.js',
+        ]);
+    }
+
+    public function midtrans(string $code)
+    {
+        $pendaftaran = Pendaftaran::where('code_pendaftaran', trim($code))->first();
+
+        if (! $pendaftaran) {
+            return redirect('/')->with('notif', 'Data pendaftaran tidak ditemukan. Periksa kembali kode pendaftaran Anda.');
         }
 
-        return view('pendaftaran.pembayaran', [
-            'pendaftaran' => $pendaftaranRow,
-            'bayar' => $bayar,
-            'snapToken' => $snapToken,
-            'midtransClientKey' => $midtransClientKey,
-            'midtransReady' => MidtransService::configured(),
-        ]);
+        if ($pendaftaran->status_bayar !== 'belum') {
+            return redirect()->route('hasil', $pendaftaran->code_pendaftaran)
+                ->with('notif', 'Pembayaran Anda sudah diproses.');
+        }
+
+        $loker = Loker::where('id_loker', $pendaftaran->id_loker)
+            ->where('status_loker', 'aktif')
+            ->first();
+
+        if (! $loker) {
+            return redirect('/')->with('error', 'Loker tidak tersedia atau sudah ditutup.');
+        }
+
+        if (! MidtransService::configured() || (int) $loker->administrasi <= 0) {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran)
+                ->with('error', 'Pembayaran otomatis belum tersedia. Silakan transfer manual lalu upload bukti.');
+        }
+
+        try {
+            if (! $pendaftaran->midtrans_order_id) {
+                $pendaftaran->forceFill([
+                    'payment_method' => 'midtrans',
+                    'midtrans_order_id' => $pendaftaran->code_pendaftaran.'-'.time(),
+                ])->save();
+            }
+
+            $snapToken = MidtransService::snapToken(
+                $pendaftaran->midtrans_order_id,
+                (int) $loker->administrasi,
+                ['first_name' => $pendaftaran->nama, 'email' => $pendaftaran->email, 'phone' => $pendaftaran->nomor_wa]
+            );
+
+            $pendaftaran->forceFill([
+                'payment_method' => 'midtrans',
+                'midtrans_snap_token' => $snapToken,
+            ])->save();
+        } catch (\Throwable $e) {
+            Log::error('Midtrans snap gagal: '.$e->getMessage());
+
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran)
+                ->with('error', 'Gagal membuat pembayaran otomatis. Silakan coba lagi atau transfer manual.');
+        }
+
+        return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran);
+    }
+
+    public function hasil(string $code)
+    {
+        $pendaftaran = $this->findByCode($code);
+
+        if (! $pendaftaran) {
+            return redirect('/')->with('notif', 'Data pendaftaran tidak ditemukan. Periksa kembali kode pendaftaran Anda.');
+        }
+
+        if ($pendaftaran->status_bayar === 'belum') {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran);
+        }
+
+        return view('pendaftaran.bukti_pembayaran', compact('pendaftaran'));
     }
 
     private function generateCode(int $idLoker): string
@@ -186,27 +297,63 @@ class PendaftaranController extends Controller
             'id' => 'required|integer|exists:pendaftaran,id',
             'code_pendaftaran' => 'required|string|max:64',
             'bukti_transfer' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ], [
+            'bukti_transfer.required' => 'Pilih file bukti pembayaran terlebih dahulu.',
+            'bukti_transfer.file' => 'File bukti pembayaran tidak valid.',
+            'bukti_transfer.mimes' => 'Format file harus JPG, PNG, atau PDF.',
+            'bukti_transfer.max' => 'Ukuran file maksimal 2 MB.',
         ]);
 
-        $pendaftaran = Pendaftaran::findOrFail($validated['id']);
+        $pendaftaran = Pendaftaran::find($validated['id']);
 
-        if (! hash_equals((string) $pendaftaran->code_pendaftaran, (string) $validated['code_pendaftaran'])) {
-            abort(403, 'Kode pendaftaran tidak cocok.');
+        if (! $pendaftaran || ! hash_equals((string) $pendaftaran->code_pendaftaran, (string) $validated['code_pendaftaran'])) {
+            return redirect('/')->with('error', 'Data pendaftaran tidak ditemukan atau kode tidak cocok.');
         }
 
-        $disk = config('filesystems.default', 'local');
-        $extension = strtolower($request->file('bukti_transfer')->getClientOriginalExtension());
+        if ($pendaftaran->status_bayar === 'sudah') {
+            return redirect()->route('hasil', $pendaftaran->code_pendaftaran)
+                ->with('notif', 'Pembayaran Anda sudah lunas, bukti tidak perlu diunggah lagi.');
+        }
+
+        $file = $request->file('bukti_transfer');
+        $extension = strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
         if ($extension === 'jpeg') {
             $extension = 'jpg';
         }
-        $nama_file = 'bukti_transfer_'.Str::uuid()->toString().'.'.$extension;
 
-        if ($pendaftaran->bukti_transfer && Storage::disk($disk)->exists(basename($pendaftaran->bukti_transfer))) {
-            Storage::disk($disk)->delete(basename($pendaftaran->bukti_transfer));
+        if (! in_array($extension, ['jpg', 'png', 'pdf'], true)) {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran)
+                ->withErrors(['bukti_transfer' => 'Format file harus JPG, PNG, atau PDF.']);
         }
 
-        $bytes = $this->compressBukti($request->file('bukti_transfer')->getRealPath(), $extension);
-        Storage::disk($disk)->put($nama_file, $bytes);
+        $bytes = $this->compressBukti((string) $file->getRealPath(), $extension);
+        if ($bytes === '') {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran)
+                ->withErrors(['bukti_transfer' => 'File tidak bisa dibaca. Silakan unggah ulang.']);
+        }
+
+        $disk = config('filesystems.default', 'local');
+        $nama_file = 'bukti_transfer_'.Str::uuid()->toString().'.'.$extension;
+
+        try {
+            $stored = Storage::disk($disk)->put($nama_file, $bytes);
+        } catch (\Throwable $e) {
+            Log::error('Upload bukti pembayaran gagal: '.$e->getMessage());
+            $stored = false;
+        }
+
+        if (! $stored) {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran)
+                ->withErrors(['bukti_transfer' => 'Bukti pembayaran gagal disimpan. Silakan coba lagi.']);
+        }
+
+        // Hapus file lama hanya setelah file baru berhasil disimpan.
+        if ($pendaftaran->bukti_transfer) {
+            $old = basename($pendaftaran->bukti_transfer);
+            if (preg_match('/^[A-Za-z0-9_.-]+$/', $old) && Storage::disk($disk)->exists($old)) {
+                Storage::disk($disk)->delete($old);
+            }
+        }
 
         $pendaftaran->forceFill(['bukti_transfer' => $nama_file]);
         if ($pendaftaran->status_bayar === 'belum') {
@@ -214,28 +361,21 @@ class PendaftaranController extends Controller
         }
         $pendaftaran->save();
 
-        $row = DB::table('pendaftaran')
+        return redirect()->route('hasil', $pendaftaran->code_pendaftaran)
+            ->with('success', 'Bukti pembayaran berhasil diunggah. Mohon tunggu verifikasi admin.');
+    }
+
+    private function findByCode(string $code)
+    {
+        $code = trim($code);
+
+        return DB::table('pendaftaran')
             ->join('loker', 'pendaftaran.id_loker', '=', 'loker.id_loker')
             ->select(
                 'pendaftaran.*',
                 'pendaftaran.created_at as pendaftaran_created_at',
                 'loker.nama_loker',
                 'loker.grup_wa'
-            )
-            ->where('pendaftaran.id', $pendaftaran->id)
-            ->first();
-
-        return view('pendaftaran.bukti_pembayaran', ['pendaftaran' => $row]);
-    }
-
-    private function findByCode(string $code)
-    {
-        return DB::table('pendaftaran')
-            ->join('loker', 'pendaftaran.id_loker', '=', 'loker.id_loker')
-            ->select(
-                'pendaftaran.*',
-                'pendaftaran.created_at as pendaftaran_created_at',
-                'loker.nama_loker'
             )
             ->where('pendaftaran.code_pendaftaran', substr($code, 0, 64))
             ->first();
@@ -253,22 +393,11 @@ class PendaftaranController extends Controller
             return redirect('/')->with('notif', 'Data yang Anda cari tidak ditemukan.');
         }
 
-        if ($pendaftaran->status_bayar == 'belum') {
-            $bayar = DB::table('loker')
-                ->where('id_loker', $pendaftaran->id_loker)
-                ->select('administrasi')
-                ->first();
-
-            return view('pendaftaran.pembayaran', [
-                'pendaftaran' => $pendaftaran,
-                'bayar' => $bayar,
-                'snapToken' => null,
-                'midtransClientKey' => (string) config('midtrans.client_key'),
-                'midtransReady' => MidtransService::configured(),
-            ]);
+        if ($pendaftaran->status_bayar === 'belum') {
+            return redirect()->route('pembayaran', $pendaftaran->code_pendaftaran);
         }
 
-        return view('pendaftaran.cari_pendaftaran', compact('pendaftaran'));
+        return redirect()->route('hasil', $pendaftaran->code_pendaftaran);
     }
 
     public function scan($code_pendaftaran)
@@ -321,6 +450,10 @@ class PendaftaranController extends Controller
         $raw = @file_get_contents($realPath);
         if ($raw === false || $extension === 'pdf') {
             return $raw === false ? '' : $raw;
+        }
+
+        if (! function_exists('imagecreatefromstring')) {
+            return $raw;
         }
 
         $src = @imagecreatefromstring($raw);

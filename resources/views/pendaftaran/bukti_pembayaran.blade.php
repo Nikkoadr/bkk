@@ -84,6 +84,35 @@
                 <div class="w-20 h-1 bg-gradient-to-r from-[#0b6bcb] to-[#5ba6f0] mx-auto mt-3 rounded-full"></div>
             </div>
 
+            @if (session('success'))
+                <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-check-circle text-emerald-500 text-lg mt-0.5"></i>
+                    <div>{{ session('success') }}</div>
+                </div>
+            @endif
+            @if (session('notif'))
+                <div class="bg-blue-50 border-l-4 border-[#0b6bcb] text-[#0a4b8a] p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-info-circle text-[#0b6bcb] text-lg mt-0.5"></i>
+                    <div>{{ session('notif') }}</div>
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-exclamation-circle text-rose-500 text-lg mt-0.5"></i>
+                    <div>{{ session('error') }}</div>
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-4 rounded-2xl mb-5 shadow-sm text-sm">
+                    <p class="font-semibold flex items-center gap-2"><i class="fas fa-exclamation-circle text-rose-500"></i> Periksa kembali:</p>
+                    <ul class="list-disc list-inside mt-1.5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <!-- ====== CARD UTAMA ====== -->
             <div class="card-glass rounded-3xl shadow-xl shadow-[#0b6bcb]/5 border-[#dcebfa] overflow-hidden card-hover">
                 <div class="gradient-header px-5 sm:px-8 py-4 flex items-center justify-between">
@@ -228,7 +257,7 @@
                                 <a href="{{ $grupWaLink }}" target="_blank" class="btn-success-custom text-white px-6 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 shadow-md shadow-[#28a745]/20 transition w-full sm:w-auto justify-center">
                                     <i class="fab fa-whatsapp"></i> Gabung Grup WhatsApp
                                 </a>
-                                <form action="print_bukti_transfer" method="post" class="w-full sm:w-auto">
+                                <form action="{{ route('print_bukti_transfer') }}" method="post" class="w-full sm:w-auto">
                                     @csrf
                                     <input type="hidden" name="code_pendaftaran" value="{{ $pendaftaran->code_pendaftaran }}">
                                     <button class="btn-primary-custom text-white px-6 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 shadow-md shadow-[#0b6bcb]/20 transition w-full sm:w-auto justify-center" formtarget="_blank" type="submit">

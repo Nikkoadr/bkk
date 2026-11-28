@@ -83,9 +83,19 @@
       @if (session('error'))
         <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-3 rounded-2xl mb-5 shadow-sm flex items-start sm:items-center text-sm"><i class="fas fa-exclamation-circle text-rose-500 mr-3 text-lg mt-0.5"></i>{{ session('error') }}</div>
       @endif
+      @if ($errors->any())
+        <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-3 rounded-2xl mb-5 shadow-sm text-sm">
+          <p class="font-semibold flex items-center gap-2"><i class="fas fa-exclamation-circle text-rose-500"></i> Periksa kembali:</p>
+          <ul class="list-disc list-inside mt-1.5 space-y-1">
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
 
       <!-- Card Lowongan -->
-      <div class="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl sky-shadow border border-[#dcebfa] overflow-hidden">
+      <div id="loker" class="scroll-mt-24 bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl sky-shadow border border-[#dcebfa] overflow-hidden">
         @php
           $loker_aktif = $loker->where('status_loker', 'aktif');
         @endphp
@@ -129,10 +139,10 @@
                   <!-- Footer -->
                   <div class="bg-[#f5faff] px-4 sm:px-5 py-3 border-t border-[#dcebfa] flex flex-wrap items-center justify-between gap-2">
                     <p class="text-[#1f5b8a] text-xs sm:text-sm italic opacity-80"><i class="fas fa-arrow-right text-[#0b6bcb] mr-1"></i> @smkmuhkandanghaur</p>
-                    <form action="form_daftar" method="POST">
+                    <form action="{{ route('form_daftar') }}" method="POST">
                       @csrf
                       <input type="hidden" name="id_loker" value="{{ $data->id_loker }}">
-                      <button class="btn-primary-custom text-white px-4 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold shadow-md shadow-[#0b6bcb]/15 flex items-center gap-2">
+                      <button type="submit" class="btn-primary-custom text-white px-4 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold shadow-md shadow-[#0b6bcb]/15 flex items-center gap-2">
                         <i class="fas fa-user"></i> Daftar
                       </button>
                     </form>
@@ -145,10 +155,10 @@
       </div>
 
       <!-- Form Cari Kode Pendaftaran -->
-      <div class="mt-6 md:mt-8 max-w-2xl mx-auto">
-        <form action="/cari" method="POST" class="flex items-center gap-1.5 sm:gap-2 bg-white/70 backdrop-blur p-1 rounded-full shadow-md border border-[#dcebfa]">
+      <div id="cari" class="scroll-mt-24 mt-6 md:mt-8 max-w-2xl mx-auto">
+        <form action="{{ route('cari') }}" method="POST" class="flex items-center gap-1.5 sm:gap-2 bg-white/70 backdrop-blur p-1 rounded-full shadow-md border border-[#dcebfa]">
           @csrf
-          <input type="text" name="code_pendaftaran" class="flex-1 px-4 sm:px-5 py-2.5 sm:py-3 bg-transparent border-0 focus:ring-0 text-[#1a3f6a] placeholder:text-[#8ab4df] outline-none input-custom rounded-full text-sm sm:text-base" placeholder="🔍 Masukkan kode pendaftaran..." />
+          <input type="text" name="code_pendaftaran" value="{{ old('code_pendaftaran') }}" class="flex-1 px-4 sm:px-5 py-2.5 sm:py-3 bg-transparent border-0 focus:ring-0 text-[#1a3f6a] placeholder:text-[#8ab4df] outline-none input-custom rounded-full text-sm sm:text-base" placeholder="🔍 Masukkan kode pendaftaran..." />
           <button type="submit" class="btn-primary-custom text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-[#0b6bcb]/10">
             <i class="fas fa-search"></i> <span class="hidden xs:inline">Cari</span>
           </button>

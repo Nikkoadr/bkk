@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -22,9 +23,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (env('APP_ENV') !== 'local') {
+        // Di produksi (termasuk k8s di balik ingress) paksa URL HTTPS agar
+        // aset dan redirect tidak jadi mixed content.
+        if (config('app.env') !== 'local') {
             URL::forceScheme('https');
         }
+
+        // Nama bulan/hari pada tanggal mengikuti bahasa aplikasi.
+        Carbon::setLocale((string) config('app.locale'));
 
         // Hanya admin dan operator BKK yang boleh membuka daftar peserta tes interview.
         Gate::define('akses-tes', function (User $user): bool {

@@ -397,7 +397,7 @@
                 <p class="qr-label" style="font-weight:700; color:#0a4b8a; font-size:9px;">
                     <i class="fas fa-qrcode"></i> Tiket
                 </p>
-                {!! QrCode::size(80)->backgroundColor(255,255,255)->generate('https://bkk.smkmuhkandanghaur.sch.id/scan/'.$pendaftaran->code_pendaftaran) !!}
+                {!! QrCode::size(80)->backgroundColor(255,255,255)->generate(url('/scan/'.$pendaftaran->code_pendaftaran)) !!}
                 <span class="qr-label">Scan untuk verifikasi</span>
             </div>
 

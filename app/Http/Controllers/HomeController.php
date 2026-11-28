@@ -267,7 +267,12 @@ class HomeController extends Controller
                 if (! $file || ! preg_match('/^[A-Za-z0-9_.-]+$/', $file)) {
                     return 'N/A';
                 }
-                $url = asset('/storage/bukti_transfer/' . $file);
+                // Disk lokal disajikan lewat symlink public/storage; disk lain
+                // (mis. S3) memakai URL dari driver-nya sendiri.
+                $disk = config('filesystems.default', 'local');
+                $url = $disk === 'local'
+                    ? asset('/storage/bukti_transfer/' . $file)
+                    : Storage::disk($disk)->url($file);
 
                 return '<a href="' . e($url) . '" target="_blank">
                     <img width="50" height="50" src="' . e($url) . '" alt="Bukti Transfer">

@@ -1,7 +1,4 @@
-
-    <!DOCTYPE html>
-    <html lang="en">
-    <head><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -83,6 +80,35 @@
                 <div class="w-20 h-1 bg-gradient-to-r from-[#0b6bcb] to-[#5ba6f0] mx-auto mt-3 rounded-full"></div>
             </div>
 
+            @if (session('success'))
+                <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-check-circle text-emerald-500 text-lg mt-0.5"></i>
+                    <div>{{ session('success') }}</div>
+                </div>
+            @endif
+            @if (session('notif'))
+                <div class="bg-blue-50 border-l-4 border-[#0b6bcb] text-[#0a4b8a] p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-info-circle text-[#0b6bcb] text-lg mt-0.5"></i>
+                    <div>{{ session('notif') }}</div>
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-4 rounded-2xl mb-5 shadow-sm flex items-start gap-3 text-sm">
+                    <i class="fas fa-exclamation-circle text-rose-500 text-lg mt-0.5"></i>
+                    <div>{{ session('error') }}</div>
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-4 rounded-2xl mb-5 shadow-sm text-sm">
+                    <p class="font-semibold flex items-center gap-2"><i class="fas fa-exclamation-circle"></i> Periksa kembali data berikut:</p>
+                    <ul class="list-disc list-inside mt-1.5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <!-- ====== CARD UTAMA ====== -->
             <div class="card-glass rounded-3xl shadow-xl shadow-[#0b6bcb]/5 border-[#dcebfa] overflow-hidden card-hover">
                 <div class="gradient-header px-5 sm:px-8 py-4 flex items-center justify-between">
@@ -147,7 +173,7 @@
                                 <tr>
                                     <td class="py-3 pr-4 text-sm font-semibold text-[#1a3f6a]">Administrasi</td>
                                     <td class="py-3 px-2 text-[#4a7fa8]">:</td>
-                                    <td class="py-3 pl-4 font-bold text-[#0a4b8a] text-lg">Rp {{ number_format($bayar->administrasi, 0, ',', '.') }}</td>
+                                    <td class="py-3 pl-4 font-bold text-[#0a4b8a] text-lg">Rp {{ number_format($bayar->administrasi ?? 0, 0, ',', '.') }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -188,7 +214,7 @@
                                 <i class="fas fa-qrcode text-[#2b8cdf] text-lg"></i> QR Code Tiket
                             </p>
                             <div class="qr-wrapper mt-2">
-                                {!! QrCode::size(130)->backgroundColor(255,255,255)->generate('https://bkk.smkmuhkandanghaur.sch.id/scan/'.$pendaftaran->code_pendaftaran) !!}
+                                {!! QrCode::size(130)->backgroundColor(255,255,255)->generate(url('/scan/'.$pendaftaran->code_pendaftaran)) !!}
                             </div>
                             <p class="text-[#4a7fa8] text-xs mt-2">Scan untuk verifikasi kehadiran</p>
                         </div>
@@ -205,30 +231,24 @@
                                 <div class="mt-4 bg-[#f5faff] rounded-2xl p-4 border border-[#dcebfa]">
                                     <p class="font-bold text-[#0a4b8a] text-sm mb-2"><i class="fas fa-bolt mr-1"></i> Bayar Otomatis (Midtrans)</p>
                                     @if(!empty($snapToken))
-                                        <button id="pay-midtrans" class="btn-primary-custom text-white px-6 py-3 rounded-2xl text-sm font-semibold">Bayar Rp {{ number_format($bayar->administrasi, 0, ',', '.') }} Sekarang</button>
+                                        <button id="pay-midtrans" class="btn-primary-custom text-white px-6 py-3 rounded-2xl text-sm font-semibold">Bayar Rp {{ number_format($bayar->administrasi ?? 0, 0, ',', '.') }} Sekarang</button>
                                         <p class="text-xs text-[#4a7fa8] mt-2">Mendukung QRIS, Virtual Account, E-Wallet, dan gerai retail.</p>
-                                    @else
-                                        <form action="{{ route('bayar') }}" method="post">
+                                        <form action="{{ route('pembayaran.midtrans', $pendaftaran->code_pendaftaran) }}" method="post" class="mt-2">
                                             @csrf
-                                            <input type="hidden" name="id_loker" value="{{ $pendaftaran->id_loker }}">
-                                            <input type="hidden" name="code_pendaftaran" value="{{ $pendaftaran->code_pendaftaran }}">
-                                            <input type="hidden" name="email" value="{{ $pendaftaran->email }}">
-                                            <input type="hidden" name="nomor_wa" value="{{ $pendaftaran->nomor_wa }}">
-                                            <input type="hidden" name="nama" value="{{ $pendaftaran->nama }}">
-                                            <input type="hidden" name="nomor_nik" value="{{ $pendaftaran->nomor_nik }}">
-                                            <input type="hidden" name="tempat_lahir" value="{{ $pendaftaran->tempat_lahir }}">
-                                            <input type="hidden" name="tanggal_lahir" value="{{ $pendaftaran->tanggal_lahir }}">
-                                            <input type="hidden" name="jenis_kelamin" value="{{ $pendaftaran->jenis_kelamin }}">
-                                            <input type="hidden" name="status_perkawinan" value="{{ $pendaftaran->status_perkawinan }}">
-                                            <input type="hidden" name="jenis_pendidikan_terakhir" value="{{ $pendaftaran->jenis_pendidikan_terakhir }}">
-                                            <input type="hidden" name="payment_method" value="midtrans">
+                                            <button type="submit" class="text-xs font-semibold text-[#0a4b8a] underline hover:text-[#0b6bcb]">
+                                                Token kedaluwarsa? Buat ulang pembayaran
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('pembayaran.midtrans', $pendaftaran->code_pendaftaran) }}" method="post">
+                                            @csrf
                                             <button class="btn-primary-custom text-white px-6 py-3 rounded-2xl text-sm font-semibold">Buat Pembayaran Otomatis</button>
                                         </form>
                                     @endif
                                 </div>
                             @endif
 
-                            <form action="/bukti_pembayaran" method="post" enctype="multipart/form-data" class="mt-4">
+                            <form action="{{ route('bukti_pembayaran') }}" method="post" enctype="multipart/form-data" class="mt-4">
                                 @csrf
                                 @method('put')
                                 <input type="hidden" name="id" value="{{ $pendaftaran->id }}">
@@ -295,11 +315,11 @@
     </div>
 
     @if(!empty($snapToken))
-        <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ $midtransClientKey ?? '' }}"></script>
+        <script src="{{ $midtransSnapUrl ?? 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ $midtransClientKey ?? '' }}"></script>
         <script>
             document.getElementById('pay-midtrans')?.addEventListener('click', function () {
                 window.snap.pay('{{ $snapToken }}', {
-                    onSuccess: function () { location.reload(); },
+                    onSuccess: function () { window.location.href = '{{ route('hasil', $pendaftaran->code_pendaftaran) }}'; },
                     onPending: function () { location.reload(); },
                     onError: function () { alert('Pembayaran gagal, coba lagi.'); }
                 });

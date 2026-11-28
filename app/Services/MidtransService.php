@@ -39,6 +39,12 @@ class MidtransService
     public static function validSignature(string $orderId, string $statusCode, string $grossAmount, string $signature): bool
     {
         $serverKey = (string) config('midtrans.server_key');
+
+        // Tanpa server key, signature bisa dipalsukan siapa saja.
+        if ($serverKey === '') {
+            return false;
+        }
+
         $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         return hash_equals($expected, $signature);

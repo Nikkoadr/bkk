@@ -12,7 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-                $middleware->alias([
+        // Di balik ingress / load balancer (k8s), percayai header X-Forwarded-*
+        // supaya IP client asli dipakai rate limit dan skema HTTPS terdeteksi.
+        // Batasi ke CIDR ingress Anda jika pod tidak bisa diakses langsung.
+        $middleware->trustProxies(at: '*');
+
+        $middleware->alias([
             'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class,
         ]);
     })

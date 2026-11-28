@@ -17,19 +17,49 @@ Route::get('/', function () {
 Auth::routes(['register' => false]);
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');
-Route::post('/form_daftar', [PendaftaranController::class, 'form_daftar'])->middleware('throttle:30,1')->name('form_daftar');
+Route::post('/form_daftar', [PendaftaranController::class, 'form_daftar'])->middleware('throttle:60,1')->name('form_daftar');
+Route::get('/daftar/{loker}', [PendaftaranController::class, 'tampilkanForm'])->whereNumber('loker')->middleware('throttle:60,1')->name('form_daftar.show');
 Route::get('/form_daftar', function () {
-    return redirect('/')->with('notif', 'maaf Formulir Pendaftaran hanya bisa di Akses Lewat Metode POST. Ulang Lagi ya Pilih PTnya !!!');
+    // Formulir dibuka lewat URL langsung, refresh, atau tombol back browser.
+    // Tampilkan halaman penjelasan supaya pengguna tahu harus memilih PT dulu.
+    return response()->view('pendaftaran.metode_salah', [], 405, ['Allow' => 'POST']);
 });
-Route::post('/bayar', [PendaftaranController::class, 'bayar'])->middleware('throttle:20,1')->name('bayar');
+Route::post('/bayar', [PendaftaranController::class, 'bayar'])->middleware('throttle:60,1')->name('bayar');
+Route::get('/pembayaran/{code}', [PendaftaranController::class, 'pembayaran'])->where('code', '[A-Za-z0-9_-]+')->middleware('throttle:120,1')->name('pembayaran');
+Route::post('/pembayaran/{code}/midtrans', [PendaftaranController::class, 'midtrans'])->where('code', '[A-Za-z0-9_-]+')->middleware('throttle:20,1')->name('pembayaran.midtrans');
 Route::get('/bayar', function () {
-    return redirect('/')->with('notif', 'maaf Pembayaran hanya bisa di Akses Lewat Metode POST. Jika anda belum membayar atau belum upload bukti pembayaran hubungi admin !!!');
+    return response()->view('pendaftaran.metode_salah', [
+        'judul' => 'Halaman Pembayaran Tidak Bisa Dibuka Langsung',
+        'pesan' => 'Halaman pembayaran harus dibuka dari link pendaftaran Anda. Gunakan kode pendaftaran untuk melanjutkan pembayaran atau melihat status.',
+        'langkah' => [
+            'Buka halaman utama, lalu isi kode pendaftaran pada kolom pencarian.',
+            'Klik tombol Cari untuk membuka halaman pembayaran Anda.',
+            'Upload bukti transfer, lalu lihat hasil pendaftaran.',
+        ],
+        'utamaLabel' => 'Cek Kode Pendaftaran',
+        'utamaUrl' => url('/').'#cari',
+        'keduaLabel' => 'Kembali ke Beranda',
+        'keduaUrl' => url('/'),
+    ], 405, ['Allow' => 'POST']);
 });
-Route::put('/bukti_pembayaran', [PendaftaranController::class, 'bukti_pembayaran'])->middleware('throttle:20,1');
+Route::put('/bukti_pembayaran', [PendaftaranController::class, 'bukti_pembayaran'])->middleware('throttle:60,1')->name('bukti_pembayaran');
+Route::get('/hasil/{code}', [PendaftaranController::class, 'hasil'])->where('code', '[A-Za-z0-9_-]+')->middleware('throttle:120,1')->name('hasil');
 Route::get('/bukti_pembayaran', function () {
-    return redirect('/')->with('notif', 'maaf bukti pembayaran tidak bisa di akses lewat url langsung jika ingin melihat bukti pembayaran lakukan pencarian');
+    return response()->view('pendaftaran.metode_salah', [
+        'judul' => 'Halaman Upload Bukti Tidak Bisa Dibuka Langsung',
+        'pesan' => 'Upload bukti pembayaran harus dilakukan dari halaman pembayaran pendaftaran Anda.',
+        'langkah' => [
+            'Buka halaman utama, lalu isi kode pendaftaran pada kolom pencarian.',
+            'Klik tombol Cari untuk membuka halaman pembayaran Anda.',
+            'Pilih file bukti transfer, lalu klik Upload.',
+        ],
+        'utamaLabel' => 'Cek Kode Pendaftaran',
+        'utamaUrl' => url('/').'#cari',
+        'keduaLabel' => 'Kembali ke Beranda',
+        'keduaUrl' => url('/'),
+    ], 405, ['Allow' => 'PUT']);
 });
-Route::post('/cari', [PendaftaranController::class, 'cari'])->middleware('throttle:30,1')->name('cari');
+Route::post('/cari', [PendaftaranController::class, 'cari'])->middleware('throttle:60,1')->name('cari');
 Route::get('/scan/{code_pendaftaran}', [PendaftaranController::class, 'scan'])->middleware('throttle:60,1')->name('scan');
 Route::post('/print_bukti_transfer', [PendaftaranController::class, 'print_bukti_transfer'])->middleware('throttle:30,1')->name('print_bukti_transfer');
 

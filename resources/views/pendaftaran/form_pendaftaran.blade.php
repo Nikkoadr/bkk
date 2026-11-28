@@ -8,7 +8,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="{{ asset('assets/plugins/fontawesome-free-6.5.2-web/css/all.min.css') }}" />
-    @vite('resources/sass/app.scss')
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite('resources/sass/app.scss')
+    @else
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    @endif
     <link rel="stylesheet" href="{{ asset('assets/css/bkk-theme.css') }}" />
     <link rel="icon" type="image/x-icon" href="{{ asset('assets/dist/img/logoKotak_kecil.png') }}" />
     <style>
@@ -161,6 +165,16 @@
                                     <span class="float-right text-white-50 small">* wajib diisi</span>
                                 </div>
                                 <div class="card-body">
+                                    @if ($errors->any())
+                                        <div class="alert alert-danger">
+                                            <strong><i class="fas fa-exclamation-circle mr-1"></i> Pendaftaran belum terkirim. Periksa data berikut:</strong>
+                                            <ul class="mb-0 mt-2 pl-4">
+                                                @foreach ($errors->all() as $error)
+                                                    <li>{{ $error }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endif
                                     <form action="{{ route('bayar') }}" method="post">
                                         @csrf
                                         <input type="hidden" name="id_loker" value="{{ $data->id_loker }}">
@@ -629,7 +643,7 @@
                                         <!-- TOMBOL -->
                                         <div class="row mt-4">
                                             <div class="col-12">
-                                                <a class="btn btn-secondary" href="/"><i class="fas fa-arrow-left"></i> Kembali</a>
+                                                <a class="btn btn-secondary" href="{{ url('/') }}#loker"><i class="fas fa-arrow-left"></i> Kembali ke Daftar Loker</a>
                                                 <button type="submit" class="btn btn-primary float-right"><i class="fas fa-paper-plane"></i> Daftar</button>
                                             </div>
                                         </div>
@@ -644,5 +658,32 @@
     <footer class="public-footer">
         &copy; {{ date('Y') }} <a href="https://bkk.smkmuhkandanghaur.sch.id" target="_blank" rel="noopener">BKK SMK Muhammadiyah Kandanghaur</a>. Seluruh hak cipta dilindungi.
     </footer>
+
+    @php($oldInput = session()->get('_old_input', []))
+    @if (! empty($oldInput))
+        <script>
+            // Setelah validasi gagal, isi kembali formulir dari old input supaya
+            // pengguna tidak perlu mengetik ulang semua data.
+            document.addEventListener('DOMContentLoaded', function () {
+                var oldInput = @json($oldInput);
+
+                Object.keys(oldInput).forEach(function (name) {
+                    var value = oldInput[name];
+                    if (value === null || typeof value === 'object') {
+                        return;
+                    }
+
+                    var fields = document.querySelectorAll('[name="' + name + '"]');
+                    Array.prototype.forEach.call(fields, function (field) {
+                        if (field.type === 'checkbox' || field.type === 'radio') {
+                            field.checked = String(field.value) === String(value);
+                        } else if (field.type !== 'file' && !field.readOnly) {
+                            field.value = value;
+                        }
+                    });
+                });
+            });
+        </script>
+    @endif
 </body>
 </html>

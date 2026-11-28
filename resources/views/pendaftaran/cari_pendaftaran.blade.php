@@ -112,6 +112,25 @@
 
         </div>
 
+        <!-- Tombol lanjutan: jangan biarkan pengguna berhenti di halaman verifikasi. -->
+        <div class="no-print w-full max-w-2xl mt-4 flex flex-col sm:flex-row gap-2">
+            @if($pendaftaran->status_bayar === 'belum')
+                <a href="{{ route('pembayaran', $pendaftaran->code_pendaftaran) }}"
+                   class="flex-1 bg-[#0b6bcb] hover:bg-[#1a7fdf] text-white text-center px-5 py-3 rounded-full text-sm font-semibold transition">
+                    <i class="fas fa-credit-card mr-1"></i> Lanjutkan Pembayaran
+                </a>
+            @else
+                <a href="{{ route('hasil', $pendaftaran->code_pendaftaran) }}"
+                   class="flex-1 bg-[#0b6bcb] hover:bg-[#1a7fdf] text-white text-center px-5 py-3 rounded-full text-sm font-semibold transition">
+                    <i class="fas fa-file-alt mr-1"></i> Lihat Bukti Pendaftaran
+                </a>
+            @endif
+            <a href="{{ url('/') }}"
+               class="flex-1 bg-white text-[#0b6bcb] border border-[#b9d9f7] hover:bg-[#eaf4ff] text-center px-5 py-3 rounded-full text-sm font-semibold transition">
+                <i class="fas fa-arrow-left mr-1"></i> Kembali ke Beranda
+            </a>
+        </div>
+
     </div>
 
     <script>

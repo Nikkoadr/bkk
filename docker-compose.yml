@@ -17,6 +17,8 @@ services:
 
     volumes:
       - ./bootstrap/cache:/app/bootstrap/cache
+      # Bukti transfer harus bertahan saat container dibuat ulang.
+      - ./storage/app/public:/app/storage/app/public
 
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/up"]

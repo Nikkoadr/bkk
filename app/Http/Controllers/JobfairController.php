@@ -73,14 +73,22 @@ class JobfairController extends Controller
             }
         } else {
             $code = $validated['code_pendaftaran'] ?? null;
-            if (! $code || Pendaftaran::where('code_pendaftaran', $code)->exists()) {
+            // Kode dari pemanggil eksternal hanya dipakai kalau formatnya aman
+            // untuk URL dan belum terpakai; kalau tidak, buat kode baru.
+            if (! is_string($code) || ! preg_match('/^[A-Za-z0-9_-]{1,64}$/', $code) || Pendaftaran::where('code_pendaftaran', $code)->exists()) {
                 $code = $this->generateCode((int) $validated['id_loker']);
             }
             $validated['code_pendaftaran'] = $code;
 
-            $pendaftaran = Pendaftaran::create($request->only((new Pendaftaran)->getFillable()) + [
-                'code_pendaftaran' => $validated['code_pendaftaran'],
-            ]);
+            // code_pendaftaran tidak boleh ikut dari input user: kalau kode yang
+            // dikirim sudah dipakai, create() akan gagal karena unique index.
+            $fillable = array_diff((new Pendaftaran)->getFillable(), ['code_pendaftaran']);
+
+            $pendaftaran = Pendaftaran::create(
+                $request->only($fillable) + [
+                    'code_pendaftaran' => $validated['code_pendaftaran'],
+                ]
+            );
             $pendaftaran->forceFill(['status_bayar' => 'menunggu'])->save();
             $pendaftaran->refresh();
         }

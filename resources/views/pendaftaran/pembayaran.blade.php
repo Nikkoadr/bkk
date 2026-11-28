@@ -223,7 +223,11 @@
                             <div class="bg-blue-50 border-l-4 border-[#0b6bcb] text-[#0a4b8a] p-4 rounded-2xl flex items-start gap-3">
                                 <i class="fas fa-info-circle text-[#0b6bcb] text-lg mt-0.5"></i>
                                 <div>
-                                    <strong>Pilih metode pembayaran</strong>: otomatis (QRIS/VA/E-Wallet) atau manual transfer + upload bukti
+                                    @if(($midtransReady ?? false) && ($bayar->administrasi ?? 0) > 0)
+                                        <strong>Pilih metode pembayaran</strong>: otomatis (QRIS/VA/E-Wallet) atau manual transfer + upload bukti
+                                    @else
+                                        <strong>Pembayaran manual</strong>: transfer sesuai nominal administrasi di atas, lalu unggah bukti pembayaran.
+                                    @endif
                                 </div>
                             </div>
 

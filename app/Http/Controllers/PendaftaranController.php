@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PendaftaranController extends Controller
 {
@@ -47,56 +48,72 @@ class PendaftaranController extends Controller
 
     public function bayar(Request $request)
     {
-        $validated = $request->validate([
-            'id_loker' => 'required|integer|exists:loker,id_loker',
-            'email' => 'required|email|max:255',
-            'nomor_wa' => 'required|string|max:20',
-            'nama' => 'required|string|max:255',
-            'nomor_nik' => 'required|string|max:32',
-            'tempat_lahir' => 'required|string|max:255',
-            'tanggal_lahir' => 'required|date|before:today',
-            'jenis_kelamin' => 'required|in:L,P',
-            'status_perkawinan' => 'required|in:MENIKAH,BELUM MENIKAH',
-            'jenis_pendidikan_terakhir' => 'required|in:MA,MAK,SMA,SMK,D1,D2,D3,S1,S2,S3',
-            'sim' => 'nullable|in:D,C1,C2,C3,A,A UMUM,B1,B2,B1 UMUM,B2 UMUM',
-            'npwp' => 'nullable|string|max:64',
-            'npsn' => 'nullable|string|max:64',
-            'nama_sekolah' => 'nullable|string|max:255',
-            'jurusan_pendidikan' => 'nullable|string|max:255',
-            'kota_asal_sekolah' => 'nullable|string|max:255',
-            'tahun_lulus' => 'nullable|string|max:4',
-            'nilai_rata_rata_ijazah' => 'nullable|string|max:255',
-            'nilai_rata_rata_matematika' => 'nullable|string|max:255',
-            'blok' => 'nullable|string|max:255',
-            'rt' => 'nullable|string|max:5',
-            'rw' => 'nullable|string|max:5',
-            'desa' => 'nullable|string|max:255',
-            'kecamatan' => 'nullable|string|max:255',
-            'kabupaten' => 'nullable|string|max:255',
-            'kode_pos' => 'nullable|string|max:10',
-            'domisili' => 'nullable|string|max:255',
-            'tinggi_badan' => 'nullable|string|max:255',
-            'berat_badan' => 'nullable|string|max:255',
-            'posisi_yang_dilamar' => 'nullable|string|max:255',
-            'pengalaman_kerja' => 'nullable|string|max:255',
-            'pernah_mengikuti_reqrutment_calon_karyawan' => 'nullable|in:BELUM PERNAH,SUDAH PERNAH',
-            'pernah_bekerja' => 'nullable|in:BELUM PERNAH,SUDAH PERNAH',
-            'source' => 'nullable|string|max:255',
-            'nama_kordinator' => 'nullable|string|max:255',
-            'vaksin_1' => 'nullable|in:sudah,belum',
-            'jenis_vaksin_1' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
-            'tanggal_vaksin_1' => 'nullable|date',
-            'lokasi_vaksin_1' => 'nullable|string|max:255',
-            'vaksin_2' => 'nullable|in:sudah,belum',
-            'jenis_vaksin_2' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
-            'tanggal_vaksin_2' => 'nullable|date',
-            'lokasi_vaksin_2' => 'nullable|string|max:255',
-            'vaksin_3' => 'nullable|in:sudah,belum',
-            'jenis_vaksin_3' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
-            'tanggal_vaksin_3' => 'nullable|date',
-            'lokasi_vaksin_3' => 'nullable|string|max:255',
-            'payment_method' => 'nullable|in:manual,midtrans',
-        ]);
+        try {
+            $validated = $request->validate([
+                'id_loker' => 'required|integer|exists:loker,id_loker',
+                'email' => 'required|email|max:255',
+                'nomor_wa' => 'required|string|max:20',
+                'nama' => 'required|string|max:255',
+                'nomor_nik' => 'required|string|max:32',
+                'tempat_lahir' => 'required|string|max:255',
+                'tanggal_lahir' => 'required|date|before:today',
+                'jenis_kelamin' => 'required|in:L,P',
+                'status_perkawinan' => 'required|in:MENIKAH,BELUM MENIKAH',
+                'jenis_pendidikan_terakhir' => 'required|in:MA,MAK,SMA,SMK,D1,D2,D3,S1,S2,S3',
+                'sim' => 'nullable|in:D,C1,C2,C3,A,A UMUM,B1,B2,B1 UMUM,B2 UMUM',
+                'npwp' => 'nullable|string|max:64',
+                'npsn' => 'nullable|string|max:64',
+                'nama_sekolah' => 'nullable|string|max:255',
+                'jurusan_pendidikan' => 'nullable|string|max:255',
+                'kota_asal_sekolah' => 'nullable|string|max:255',
+                'tahun_lulus' => 'nullable|string|max:4',
+                'nilai_rata_rata_ijazah' => 'nullable|string|max:255',
+                'nilai_rata_rata_matematika' => 'nullable|string|max:255',
+                'blok' => 'nullable|string|max:255',
+                'rt' => 'nullable|string|max:5',
+                'rw' => 'nullable|string|max:5',
+                'desa' => 'nullable|string|max:255',
+                'kecamatan' => 'nullable|string|max:255',
+                'kabupaten' => 'nullable|string|max:255',
+                'kode_pos' => 'nullable|string|max:10',
+                'domisili' => 'nullable|string|max:255',
+                'tinggi_badan' => 'nullable|string|max:255',
+                'berat_badan' => 'nullable|string|max:255',
+                'posisi_yang_dilamar' => 'nullable|string|max:255',
+                'pengalaman_kerja' => 'nullable|string|max:255',
+                'pernah_mengikuti_reqrutment_calon_karyawan' => 'nullable|in:BELUM PERNAH,SUDAH PERNAH',
+                'pernah_bekerja' => 'nullable|in:BELUM PERNAH,SUDAH PERNAH',
+                'source' => 'nullable|string|max:255',
+                'nama_kordinator' => 'nullable|string|max:255',
+                'vaksin_1' => 'nullable|in:sudah,belum',
+                'jenis_vaksin_1' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
+                'tanggal_vaksin_1' => 'nullable|date',
+                'lokasi_vaksin_1' => 'nullable|string|max:255',
+                'vaksin_2' => 'nullable|in:sudah,belum',
+                'jenis_vaksin_2' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
+                'tanggal_vaksin_2' => 'nullable|date',
+                'lokasi_vaksin_2' => 'nullable|string|max:255',
+                'vaksin_3' => 'nullable|in:sudah,belum',
+                'jenis_vaksin_3' => 'nullable|in:SINOVAC,VAKSIN COVID-19 BIO DARMA,ASTRAZENECA,SINOPHARM,MODERNA,PFIZER,SPUTNIK V,INDOVAC,INAVAC',
+                'tanggal_vaksin_3' => 'nullable|date',
+                'lokasi_vaksin_3' => 'nullable|string|max:255',
+                'payment_method' => 'nullable|in:manual,midtrans',
+            ]);
+        } catch (ValidationException $e) {
+            // Selalu kembali ke halaman form GET, bukan ke URL terakhir di
+            // session (yang bisa saja beranda atau halaman lain).
+            $idLoker = (int) $request->input('id_loker');
+
+            $lokerAktif = $idLoker > 0 && Loker::where('id_loker', $idLoker)
+                ->where('status_loker', 'aktif')
+                ->exists();
+
+            if ($lokerAktif) {
+                throw $e->redirectTo(route('form_daftar.show', $idLoker));
+            }
+
+            throw $e;
+        }
 
         $loker = Loker::where('id_loker', $validated['id_loker'])
             ->where('status_loker', 'aktif')

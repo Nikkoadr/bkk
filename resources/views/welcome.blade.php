@@ -142,7 +142,7 @@
                     <form action="{{ route('form_daftar') }}" method="POST">
                       @csrf
                       <input type="hidden" name="id_loker" value="{{ $data->id_loker }}">
-                      <button type="submit" class="btn-primary-custom text-white px-4 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold shadow-md shadow-[#0b6bcb]/15 flex items-center gap-2">
+                      <button type="submit" class="btn-primary-custom text-white px-4 sm:px-5 py-2.5 sm:py-2 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold shadow-md shadow-[#0b6bcb]/15 flex items-center gap-2">
                         <i class="fas fa-user"></i> Daftar
                       </button>
                     </form>
@@ -159,7 +159,7 @@
         <form action="{{ route('cari') }}" method="POST" class="flex items-center gap-1.5 sm:gap-2 bg-white/70 backdrop-blur p-1 rounded-full shadow-md border border-[#dcebfa]">
           @csrf
           <input type="text" name="code_pendaftaran" value="{{ old('code_pendaftaran') }}" class="flex-1 px-4 sm:px-5 py-2.5 sm:py-3 bg-transparent border-0 focus:ring-0 text-[#1a3f6a] placeholder:text-[#8ab4df] outline-none input-custom rounded-full text-sm sm:text-base" placeholder="🔍 Masukkan kode pendaftaran..." />
-          <button type="submit" class="btn-primary-custom text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-[#0b6bcb]/10">
+          <button type="submit" class="btn-primary-custom text-white px-5 sm:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-[#0b6bcb]/10">
             <i class="fas fa-search"></i> <span class="hidden xs:inline">Cari</span>
           </button>
         </form>

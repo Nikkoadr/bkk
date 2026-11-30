@@ -60,19 +60,21 @@
     </div>
 
     <div class="panel-body panel-body--flush">
-        <table id="tabel_pelamar" class="table bkk-table">
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Code</th>
-                    <th>Nama Pendaftar</th>
-                    <th>Nomor WhatsApp</th>
-                    <th>Status Bayar</th>
-                    <th>Bukti Transfer</th>
-                    <th data-orderable="false">Menu</th>
-                </tr>
-            </thead>
-        </table>
+        <div class="table-responsive">
+            <table id="tabel_pelamar" class="table bkk-table">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Code</th>
+                        <th>Nama Pendaftar</th>
+                        <th>Nomor WhatsApp</th>
+                        <th>Status Bayar</th>
+                        <th>Bukti Transfer</th>
+                        <th data-orderable="false">Menu</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
     </div>
 </div>
 @endsection
@@ -121,8 +123,6 @@
         @endif
     });
 </script>
-
-<script src="{{ asset('assets/plugins/datatables/jquery.dataTables.min.js') }}"></script>
 
 <script>
 $(function () {

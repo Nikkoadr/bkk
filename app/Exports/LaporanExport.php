@@ -7,6 +7,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\DB;
 
 class LaporanExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize
@@ -14,7 +15,7 @@ class LaporanExport implements FromCollection, WithHeadings, WithStyles, ShouldA
     /**
     * @return \Illuminate\Support\Collection
     */
-    public function collection()
+    public function collection(): Enumerable
     {
         return DB::table('pendaftaran')
                     ->join('loker', 'pendaftaran.id_loker', '=', 'loker.id_loker')
@@ -142,7 +143,7 @@ class LaporanExport implements FromCollection, WithHeadings, WithStyles, ShouldA
      * @param Worksheet $sheet
      * @return array
      */
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             // Bold the header row

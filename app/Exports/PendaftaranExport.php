@@ -4,6 +4,7 @@ namespace App\Exports;
 use App\Models\Pendaftaran;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\DB;
 
 class PendaftaranExport implements FromCollection, WithHeadings
@@ -18,7 +19,7 @@ class PendaftaranExport implements FromCollection, WithHeadings
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): Enumerable
     {
         return Pendaftaran::select(
                             'pendaftaran.id', 
